@@ -269,7 +269,7 @@ function parseCliArgs(rawArgv = process.argv) {
   const argsWithoutAppName = rawArgv.length > ignoreFirstArgs ? rawArgv.slice(ignoreFirstArgs) : [];
 
   return yargsParser(argsWithoutAppName, {
-    boolean: ['disable-networking'],
+    boolean: ['disable-networking', 'enable-networking'],
     string: ['settings-json', 'config-dir', 'lossy-mode', 'keyboard-action'],
   });
 }
@@ -402,7 +402,8 @@ async function init() {
     else if (filesToOpen.length === 0) filesToOpen = argv._.map(String);
     const { settingsJson } = argv;
 
-    setDisableNetworking(argv['disableNetworking']);
+    // Networking is disabled by default; opt in with --enable-networking
+    setDisableNetworking(!argv['enableNetworking'] || Boolean(argv['disableNetworking']));
 
     if (settingsJson != null) {
       logger.info('initializing settings', settingsJson);
