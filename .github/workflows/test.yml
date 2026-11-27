@@ -13,7 +13,8 @@ jobs:
 
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Fork: Windows only (the fork is only built and used on Windows)
+        os: [windows-latest]
 
     steps:
       # Windows fix. See https://github.com/actions/checkout/issues/226
