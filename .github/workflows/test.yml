@@ -1,7 +1,7 @@
 name: Test
 
-# Fork: only run once per PR (not for both the branch push and the PR), and on pushes to master
 on:
+  # Only master: on a branch with a pull request, a push would otherwise run the tests twice (once for push, once for pull_request)
   push:
     branches: [master]
   pull_request:

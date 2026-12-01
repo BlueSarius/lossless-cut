@@ -4,6 +4,7 @@ import useDebounceOld from 'react-use/lib/useDebounce'; // Want to phase out thi
 import { useTranslation } from 'react-i18next';
 
 import type { Frame } from '../ffmpeg';
+// eslint-disable-next-line unicorn-js/consistent-compound-words -- TODO fix (new rule in @mifi/lint-config)
 import { getIntervalAroundTime, findNearestKeyFrameTime as ffmpegFindNearestKeyFrameTime, readFrames } from '../ffmpeg';
 import type { FFprobeStream } from '../../../common/ffprobe';
 import { getFrameCountRaw } from '../edlFormats';
@@ -29,6 +30,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
 }) {
   const { t } = useTranslation();
 
+  // eslint-disable-next-line @eslint-react/naming-convention-ref-name -- TODO fix (new rule in @mifi/lint-config)
   const readingKeyframesPromise = useRef<Promise<unknown>>(undefined);
   // keyframes + the time intervals that have actually been read (so we know where we *don't* have keyframe info)
   const [{ frames: neighbouringKeyFramesMap, scannedIntervals }, setKeyframesState] = useState<{ frames: Record<string, Frame>, scannedIntervals: ScannedInterval[] }>({ frames: {}, scannedIntervals: [] });
@@ -45,24 +47,24 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
     return map;
   }, [detectedFps, neighbouringKeyFrames]);
 
+  // eslint-disable-next-line unicorn-js/consistent-compound-words -- TODO fix (new rule in @mifi/lint-config)
   const findNearestKeyFrameTime = useCallback(({ time, direction }: { time: number, direction: number }) => ffmpegFindNearestKeyFrameTime({ frames: neighbouringKeyFrames, time, direction }), [neighbouringKeyFrames]);
 
   // Like findNearestKeyFrameTime, but only returns a keyframe if every packet between `fromTime` and that keyframe has been read.
   // Otherwise (e.g. right after a seek to a new location, before keyframes there have been read)
   // the "nearest" keyframe found in the cache could be far away, from a previously visited location,
   // while the real nearest keyframe is simply not known yet.
-  const findNearestKnownKeyFrameTime = useCallback(({ fromTime, time, direction }: { fromTime: number, time: number, direction: number }) => {
+  const findNearestKnownKeyframeTime = useCallback(({ fromTime, time, direction }: { fromTime: number, time: number, direction: number }) => {
     const keyframeTime = ffmpegFindNearestKeyFrameTime({ frames: neighbouringKeyFrames, time, direction });
-    if (keyframeTime == null) return undefined;
-    if (!isRangeScanned(scannedIntervals, fromTime, keyframeTime)) return undefined;
+    if ((keyframeTime == null) || !isRangeScanned(scannedIntervals, fromTime, keyframeTime)) return undefined;
     return keyframeTime;
   }, [neighbouringKeyFrames, scannedIntervals]);
 
   // used to discard results from a previously opened file
-  const fileKey = useRef(0);
+  const fileKeyRef = useRef(0);
 
   useEffect(() => {
-    fileKey.current += 1;
+    fileKeyRef.current += 1;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setKeyframesState({ frames: {}, scannedIntervals: [] });
   }, [filePath, videoStream]);
@@ -73,7 +75,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
     const shouldRun = keyframesEnabled && filePath != null && videoStream && commandedTime != null;
     if (!shouldRun) return;
 
-    const myFileKey = fileKey.current;
+    const myFileKey = fileKeyRef.current;
 
     // If a read is already in progress, queue this one after it, instead of skipping it
     // (skipping meant that the new location would never get read unless the user seeked again)
@@ -83,13 +85,13 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
       } catch {
         // handled below
       }
-      if (fileKey.current !== myFileKey) return;
+      if (fileKeyRef.current !== myFileKey) return;
 
       try {
         const { from, to } = getIntervalAroundTime(commandedTime, ffmpegExtractWindow);
         const newFrames = await readFrames({ filePath, from, to, streamIndex: videoStream.index });
         // Note: we don't discard the results if the user has seeked elsewhere in the meantime, because they are still valid keyframes for this file
-        if (fileKey.current !== myFileKey) return;
+        if (fileKeyRef.current !== myFileKey) return;
         const createdAt = newFrames[0]?.createdAt ?? new Date();
         const newKeyFrames = newFrames.filter((frame) => frame.keyframe);
         // console.log(newFrames);
@@ -139,7 +141,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
 
 
   return {
-    neighbouringKeyFrames, findNearestKeyFrameTime, findNearestKnownKeyFrameTime, keyframeByNumber, readAllKeyframes,
+    neighbouringKeyFrames, findNearestKeyFrameTime, findNearestKnownKeyframeTime, keyframeByNumber, readAllKeyframes,
   };
 }
 

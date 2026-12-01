@@ -20,7 +20,7 @@ describe('localizeUndoRedoKeyBindings', () => {
   });
 
   it('moves default undo/redo to the key labeled Z on a German layout', () => {
-    expect(localizeUndoRedoKeyBindings(defaultBindings, germanLayout)).toEqual([
+    expect(localizeUndoRedoKeyBindings(defaultBindings, germanLayout)).toStrictEqual([
       { keys: 'KeyZ', action: 'timelineToggleComfortZoom' },
       { keys: 'ControlLeft+KeyY', action: 'undo' },
       { keys: 'MetaLeft+KeyY', action: 'undo' },
@@ -65,12 +65,12 @@ describe('keyBindingToAccelerator', () => {
 describe('getUndoRedoAccelerators', () => {
   it('picks the right binding for the platform', () => {
     const localized = localizeUndoRedoKeyBindings(defaultBindings, germanLayout);
-    expect(getUndoRedoAccelerators(localized, germanLayout, false)).toEqual({ undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z' });
-    expect(getUndoRedoAccelerators(localized, germanLayout, true)).toEqual({ undo: 'Command+Z', redo: 'Command+Shift+Z' });
+    expect(getUndoRedoAccelerators(localized, germanLayout, false)).toStrictEqual({ undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z' });
+    expect(getUndoRedoAccelerators(localized, germanLayout, true)).toStrictEqual({ undo: 'Command+Z', redo: 'Command+Shift+Z' });
   });
 
   it('follows changed bindings', () => {
     const bindings: KeyBinding[] = [{ keys: 'ControlLeft+KeyA', action: 'undo' }];
-    expect(getUndoRedoAccelerators(bindings, usLayout, false)).toEqual({ undo: 'Ctrl+A', redo: undefined });
+    expect(getUndoRedoAccelerators(bindings, usLayout, false)).toStrictEqual({ undo: 'Ctrl+A', redo: undefined });
   });
 });

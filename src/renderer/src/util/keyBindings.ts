@@ -14,14 +14,14 @@ const letterBasedDefaultBindings: Record<string, KeyboardAction> = {
 // Move the default undo/redo bindings to the physical key that has the letter Z in the current keyboard layout.
 // Bindings changed by the user are left alone.
 export function localizeUndoRedoKeyBindings(keyBindings: KeyBinding[], keyboardLayoutMap: KeyboardLayoutMap): KeyBinding[] {
-  const zCode = [...keyboardLayoutMap.entries()].find(([, char]) => char.toLowerCase() === 'z')?.[0];
+  const zCode = keyboardLayoutMap.entries().find(([, char]) => char.toLowerCase() === 'z')?.[0];
   if (zCode == null || zCode === 'KeyZ') return keyBindings;
 
   const existingKeys = new Set(keyBindings.map(({ keys }) => keys));
   let changed = false;
   const newBindings = keyBindings.map((binding) => {
     if (letterBasedDefaultBindings[binding.keys] !== binding.action) return binding;
-    const keys = binding.keys.replace('KeyZ', zCode);
+    const keys = binding.keys.replace('KeyZ', () => zCode);
     if (existingKeys.has(keys)) return binding; // don't create a duplicate binding
     changed = true;
     return { ...binding, keys };
@@ -71,7 +71,7 @@ export function keyBindingToAccelerator(keys: string, keyboardLayoutMap: Keyboar
   else if (acceleratorKeyNames[mainKey!] != null) keyName = acceleratorKeyNames[mainKey!];
   else {
     const char = keyboardLayoutMap.get(mainKey!);
-    if (char != null && char.length === 1) keyName = char === '+' ? 'Plus' : char.toUpperCase();
+    if (char?.length === 1) keyName = char === '+' ? 'Plus' : char.toUpperCase();
   }
   if (keyName == null) return undefined;
 
@@ -84,7 +84,7 @@ export function getUndoRedoAccelerators(keyBindings: KeyBinding[], keyboardLayou
     const isMetaBinding = (keys: string) => keys.split('+').some((code) => code === 'MetaLeft' || code === 'MetaRight');
     // prefer Cmd bindings on macOS, and non-Win key bindings on other platforms
     const bindings = keyBindings.filter((binding) => binding.action === action)
-      .sort((a, b) => Number(isMetaBinding(b.keys) === isMac) - Number(isMetaBinding(a.keys) === isMac));
+      .toSorted((a, b) => Number(isMetaBinding(b.keys) === isMac) - Number(isMetaBinding(a.keys) === isMac));
     for (const { keys } of bindings) {
       const accelerator = keyBindingToAccelerator(keys, keyboardLayoutMap, isMac);
       if (accelerator != null) return accelerator;

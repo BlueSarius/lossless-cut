@@ -19,15 +19,15 @@ Claude-Session: https://claude.ai/code/session_01S8DY3nnonKYhuCbPgrHW7V
  src/renderer/src/App.tsx                      |  4 +-
  src/renderer/src/components/GenericDialog.tsx | 39 +++++----
  .../src/components/OutputFilesInfo.tsx        | 87 +++++++++++++++++++
- src/renderer/src/util/colors.ts               |  6 +-
- 5 files changed, 121 insertions(+), 20 deletions(-)
+ src/renderer/src/util/colors.ts               |  7 +-
+ 5 files changed, 121 insertions(+), 21 deletions(-)
  create mode 100644 src/renderer/src/components/OutputFilesInfo.tsx
 
 diff --git a/locales/en/translation.json b/locales/en/translation.json
-index 7488aefb..38742bfa 100644
+index bff0f292..f35d55f2 100644
 --- a/locales/en/translation.json
 +++ b/locales/en/translation.json
-@@ -342,6 +342,7 @@
+@@ -348,6 +348,7 @@
    "File info": "File info",
    "File is not natively supported. Preview playback may be slow and of low quality, but the final export will be lossless. You may convert the file from the menu for a better preview.": "File is not natively supported. Preview playback may be slow and of low quality, but the final export will be lossless. You may convert the file from the menu for a better preview.",
    "File names of extracted video frames": "File names of extracted video frames",
@@ -35,7 +35,7 @@ index 7488aefb..38742bfa 100644
    "Files merged with warning(s)_one": "Files merged with a warning",
    "Files merged with warning(s)_other": "Files merged with warnings",
    "Files merged!": "Files merged!",
-@@ -449,6 +450,7 @@
+@@ -461,6 +462,7 @@
    "Loaded existing preview file: {{ fileName }}": "Loaded existing preview file: {{ fileName }}",
    "Loading": "Loading",
    "Loading file": "Loading file",
@@ -43,7 +43,7 @@ index 7488aefb..38742bfa 100644
    "Loading subtitle": "Loading subtitle",
    "Lock/unlock output format": "Lock/unlock output format",
    "Log file": "Log file",
-@@ -549,6 +551,7 @@
+@@ -564,6 +566,7 @@
    "Other operations": "Other operations",
    "Output actions": "Output actions",
    "Output container format:": "Output container format:",
@@ -51,7 +51,7 @@ index 7488aefb..38742bfa 100644
    "Output file already exists, refusing to overwrite. You can turn on overwriting in settings.": "Output file already exists, refusing to overwrite. You can turn on overwriting in settings.",
    "Output file name is the same as the source file name. This increases the risk of accidentally overwriting or deleting source files!": "Output file name is the same as the source file name. This increases the risk of accidentally overwriting or deleting source files!",
    "Output file name template": "Output file name template",
-@@ -816,6 +819,8 @@
+@@ -837,6 +840,8 @@
    "Toggle zoom between 1x and a calculated comfortable zoom level": "Toggle zoom between 1x and a calculated comfortable zoom level",
    "Tools": "Tools",
    "Top": "Top",
@@ -61,10 +61,10 @@ index 7488aefb..38742bfa 100644
    "Track": "Track",
    "Track {{num}} info": "Track {{num}} info",
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 1cb50d99..561a4555 100644
+index bc0fb410..9f96c4a5 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
-@@ -968,7 +968,7 @@ function App() {
+@@ -972,7 +972,7 @@ function App() {
  
        if (!hideAllNotifications) {
          showOsNotification(i18n.t('Merge finished'));
@@ -73,7 +73,7 @@ index 1cb50d99..561a4555 100644
        }
      } catch (err) {
        if (err instanceof DirectoryAccessDeclinedError || isAbortedError(err)) return;
-@@ -1213,7 +1213,7 @@ function App() {
+@@ -1217,7 +1217,7 @@ function App() {
        invariant(revealPath != null);
        if (!hideAllNotifications) {
          showOsNotification(i18n.t('Export finished'));
@@ -83,7 +83,7 @@ index 1cb50d99..561a4555 100644
  
        setExportCount((c) => c + 1);
 diff --git a/src/renderer/src/components/GenericDialog.tsx b/src/renderer/src/components/GenericDialog.tsx
-index fa17d91d..7ae4f33e 100644
+index 376626dc..7941009d 100644
 --- a/src/renderer/src/components/GenericDialog.tsx
 +++ b/src/renderer/src/components/GenericDialog.tsx
 @@ -12,6 +12,7 @@ import { showItemInFolder } from '../util';
@@ -250,13 +250,14 @@ index 00000000..1bff0a27
 +  );
 +}
 diff --git a/src/renderer/src/util/colors.ts b/src/renderer/src/util/colors.ts
-index 8fc94a57..3de04cf4 100644
+index e029e1de..6d8fecec 100644
 --- a/src/renderer/src/util/colors.ts
 +++ b/src/renderer/src/util/colors.ts
-@@ -3,8 +3,10 @@ import invariant from 'tiny-invariant';
+@@ -3,9 +3,10 @@ import invariant from 'tiny-invariant';
  
  import type { SegmentColorIndex } from '../types';
  
+-// eslint-disable-next-line unicorn-js/prefer-https -- TODO fix (new rule in @mifi/lint-config)
 -// http://phrogz.net/css/distinct-colors.html
 -const colorStrings = '#ff5100, #ffc569, #ddffd1, #00ccff, #e9d1ff, #ff0084, #ff6975, #ffe6d1, #ffff69, #69ff96, #008cff, #ae00ff, #ff002b, #ff8c00, #8cff00, #69ffff, #0044ff, #ff00d4, #ffd1d9'.split(',').map((str) => str.trim());
 +// "Aurora" palette: violets, magentas, pinks and blues, complemented by warm "sunset" tones (coral, orange, peach).

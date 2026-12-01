@@ -15,14 +15,14 @@ Claude-Session: https://claude.ai/code/session_014r72Ms4f4YPmzcdb6AJxQK
 ---
  docs/cli.md                    |  3 ++-
  locales/en/translation.json    |  9 ---------
- src/common/constants.ts        |  3 ---
+ src/common/constants.ts        |  5 +----
  src/main/index.ts              |  5 +++--
  src/main/networking.ts         |  2 +-
  src/renderer/src/reporting.tsx | 21 ---------------------
- 6 files changed, 6 insertions(+), 37 deletions(-)
+ 6 files changed, 7 insertions(+), 38 deletions(-)
 
 diff --git a/docs/cli.md b/docs/cli.md
-index a31e2c21..c50a4c3e 100644
+index 4e24ecd4..3a136af2 100644
 --- a/docs/cli.md
 +++ b/docs/cli.md
 @@ -45,7 +45,8 @@ LosslessCut --settings-json '{customFfPath:"/path/to/folder/containing/ffmpeg_an
@@ -36,7 +36,7 @@ index a31e2c21..c50a4c3e 100644
  - `--keyboard-action` Run a keyboard action (see below.)
  - `--config-dir` Path to a directory where the `config.json` file will be stored and loaded from. Note: don't include `config.json` in the path (only the directory containing it).
 diff --git a/locales/en/translation.json b/locales/en/translation.json
-index 38742bfa..dcb9485e 100644
+index f35d55f2..01ce1e8b 100644
 --- a/locales/en/translation.json
 +++ b/locales/en/translation.json
 @@ -14,7 +14,6 @@
@@ -47,7 +47,7 @@ index 38742bfa..dcb9485e 100644
    "⊞ Win": "⊞ Win",
    "⌘ Cmd": "⌘ Cmd",
    "1st, 2nd and 3rd track": "1st, 2nd and 3rd track",
-@@ -110,7 +109,6 @@
+@@ -112,7 +111,6 @@
    "Change value": "Change value",
    "Chapters": "Chapters",
    "Check compatibility": "Check compatibility",
@@ -55,7 +55,7 @@ index 38742bfa..dcb9485e 100644
    "Choose cutting mode: Remove or keep selected segments from video when exporting?": "Choose cutting mode: Remove or keep selected segments from video when exporting",
    "Choose directory": "Choose directory",
    "Cleaning up": "Cleaning up",
-@@ -213,7 +211,6 @@
+@@ -218,7 +216,6 @@
    "Don't modify": "Don't modify",
    "Donate": "Donate",
    "Done": "Done",
@@ -63,7 +63,7 @@ index 38742bfa..dcb9485e 100644
    "Downloading URL": "Downloading URL",
    "DROP FILE(S)": "DROP FILE(S)",
    "Duplicate current segment": "Duplicate current segment",
-@@ -366,7 +363,6 @@
+@@ -375,7 +372,6 @@
    "Frames have been extracted": "Frames have been extracted",
    "Generating full overview waveform, this may take a few minutes.": "Generating full overview waveform, this may take a few minutes.",
    "Go": "Go",
@@ -71,7 +71,7 @@ index 38742bfa..dcb9485e 100644
    "Height": "Height",
    "Help": "Help",
    "Hover mouse over buttons in the main interface to see which function they have": "Hover mouse over buttons in the main interface to see which function they have",
-@@ -504,14 +500,12 @@
+@@ -517,14 +513,12 @@
    "N/A": "N/A",
    "Nearest keyframe": "Nearest keyframe",
    "Never": "Never",
@@ -86,7 +86,7 @@ index 38742bfa..dcb9485e 100644
    "No rows found": "No rows found",
    "No segment to split. Please move cursor over the segment you want to split": "No segment to split. Please move cursor over the segment you want to split.",
    "No segments match this expression.": "No segments match this expression.",
-@@ -536,7 +530,6 @@
+@@ -550,7 +544,6 @@
    "Open": "Open",
    "Open file": "Open file",
    "Open folder": "Open folder",
@@ -94,7 +94,7 @@ index 38742bfa..dcb9485e 100644
    "Open media from URL": "Open media from URL",
    "Open next file": "Open next file",
    "Open previous file": "Open previous file",
-@@ -593,7 +586,6 @@
+@@ -608,7 +601,6 @@
    "Please input a valid size. Example: {{example}}": "Please input a valid size. Example: {{example}}",
    "Please press your desired key combination. Make sure it doesn't conflict with any other binding or system hotkeys.": "Please press your desired key combination. Make sure it doesn't conflict with any other binding or system hotkeys.",
    "Please select a working directory first": "Please select a working directory first",
@@ -102,7 +102,7 @@ index 38742bfa..dcb9485e 100644
    "Please test the output file in your desired player/editor before you delete the source file.": "Please test the output file in your desired player/editor before you delete the source file.",
    "Please test the output files in your desired player/editor before you delete the source files.": "Please test the output files in your desired player/editor before you delete the source files.",
    "PotPlayer Bookmarks (.pbf)": "PotPlayer Bookmarks (.pbf)",
-@@ -716,7 +708,6 @@
+@@ -733,7 +725,6 @@
    "Show advanced options": "Show advanced options",
    "Show advanced settings": "Show advanced settings",
    "Show export options screen before exporting?": "Show export options screen before exporting",
@@ -111,72 +111,78 @@ index 38742bfa..dcb9485e 100644
    "Show keyframes": "Show keyframes",
    "Show notifications": "Show notifications",
 diff --git a/src/common/constants.ts b/src/common/constants.ts
-index fc96689f..0d09c6a5 100644
+index b58073a7..56006910 100644
 --- a/src/common/constants.ts
 +++ b/src/common/constants.ts
-@@ -4,15 +4,12 @@ export const getReleaseUrl = (version: string) => `https://github.com/mifi/lossl
- export const compareReleasesUrl = (fromVersion: string, toVersion: string) => `https://github.com/mifi/lossless-cut/compare/v${fromVersion}...v${toVersion}`;
- export const licensesUrl = 'https://losslesscut.mifi.no/licenses.txt';
- export const thanksUrl = 'https://mifi.no/thanks';
--export const discussionsUrl = 'https://mifi.no/losslesscut/discussions';
- export const usageUrl = 'https://mifi.no/losslesscut/usage';
- export const faqUrl = 'https://mifi.no/losslesscut/faq';
- export const featureRequestUrl = 'https://mifi.no/losslesscut/feature-request';
--export const publicBugReportUrl = 'https://mifi.no/losslesscut/bug-report';
- export const troubleshootingUrl = 'https://mifi.no/losslesscut/troubleshooting';
- // Note: https://github.com/mifi/lossless-cut/blob/master/docs/file-name-template.md used to be https://github.com/mifi/lossless-cut/blob/master/docs.md#custom-exported-file-names
- export const exportedFileNameTemplateHelpUrl = 'https://mifi.no/losslesscut/file-name-template';
- export const selectSegmentByExpressionHelpUrl = 'https://mifi.no/losslesscut/select-segments-by-expression';
- export const editSegmentByExpressionHelpUrl = 'https://mifi.no/losslesscut/edit-segments-by-expression';
- export const changeEnabledStreamsExpressionHelpUrl = 'https://mifi.no/losslesscut/select-tracks-by-expression';
--export const supportEmail = 'losslesscut@mifi.no';
+@@ -1,20 +1,17 @@
+ import { githubUrl } from './links.ts';
+ import { getAppLinkUrl, websiteUrl } from './websiteUrls.ts';
+ 
+-export { githubUrl, supportEmail } from './links.ts';
++export { githubUrl } from './links.ts';
+ 
+ export const homepageUrl = `${websiteUrl}/`;
+ export const getReleaseUrl = (version: string) => `${githubUrl}/releases/tag/v${version}`;
+ export const compareReleasesUrl = (fromVersion: string, toVersion: string) => `${githubUrl}/compare/v${fromVersion}...v${toVersion}`;
+ export const licensesUrl = getAppLinkUrl('licenses');
+ export const thanksUrl = getAppLinkUrl('thanks');
+-export const discussionsUrl = getAppLinkUrl('discussions');
+-export const discordUrl = getAppLinkUrl('discord');
+ // Link to losslesscut.app pages (and anything that may move) only through websiteUrls.ts, see the rules there.
+ export const usageUrl = getAppLinkUrl('usage');
+ export const faqUrl = getAppLinkUrl('faq');
+ export const featureRequestUrl = getAppLinkUrl('feature-request');
+-export const publicBugReportUrl = getAppLinkUrl('bug-report');
+ export const troubleshootingUrl = getAppLinkUrl('troubleshooting');
+ export const exportedFileNameTemplateHelpUrl = getAppLinkUrl('file-name-template');
+ export const selectSegmentByExpressionHelpUrl = getAppLinkUrl('select-segments-by-expression');
 diff --git a/src/main/index.ts b/src/main/index.ts
-index 6b901268..86872ae5 100644
+index d2764266..0b49e3c9 100644
 --- a/src/main/index.ts
 +++ b/src/main/index.ts
-@@ -256,7 +256,7 @@ function parseCliArgs(rawArgv = process.argv) {
+@@ -269,7 +269,7 @@ function parseCliArgs(rawArgv = process.argv) {
    const argsWithoutAppName = rawArgv.length > ignoreFirstArgs ? rawArgv.slice(ignoreFirstArgs) : [];
  
    return yargsParser(argsWithoutAppName, {
 -    boolean: ['disable-networking'],
 +    boolean: ['disable-networking', 'enable-networking'],
-     string: ['settings-json', 'config-dir', 'lossy-mode'],
+     string: ['settings-json', 'config-dir', 'lossy-mode', 'keyboard-action'],
    });
  }
-@@ -376,7 +376,8 @@ async function init() {
-     if (filesToOpen.length === 0) filesToOpen = argv._.map(String);
+@@ -402,7 +402,8 @@ async function init() {
+     else if (filesToOpen.length === 0) filesToOpen = argv._.map(String);
      const { settingsJson } = argv;
  
 -    setDisableNetworking(argv['disableNetworking']);
 +    // Networking is disabled by default; opt in with --enable-networking
-+    setDisableNetworking(!argv['enableNetworking'] || !!argv['disableNetworking']);
++    setDisableNetworking(!argv['enableNetworking'] || Boolean(argv['disableNetworking']));
  
      if (settingsJson != null) {
        logger.info('initializing settings', settingsJson);
 diff --git a/src/main/networking.ts b/src/main/networking.ts
-index 6636527d..40f30dbc 100644
+index 9c8a7d0f..2934de1a 100644
 --- a/src/main/networking.ts
 +++ b/src/main/networking.ts
 @@ -1,4 +1,4 @@
 -let disableNetworking: boolean;
 +let disableNetworking = true;
  
- export const hasDisabledNetworking = () => !!disableNetworking;
+ export const hasDisabledNetworking = () => Boolean(disableNetworking);
  
 diff --git a/src/renderer/src/reporting.tsx b/src/renderer/src/reporting.tsx
-index 7444d901..99cc604a 100644
+index d9d74fc0..9600c52b 100644
 --- a/src/renderer/src/reporting.tsx
 +++ b/src/renderer/src/reporting.tsx
 @@ -4,8 +4,6 @@ import { Trans } from 'react-i18next';
  import CopyClipboardButton from './components/CopyClipboardButton';
  import { isStoreBuild, isMasBuild, isWindowsStoreBuild, isExecaError, appVersion, appPath } from './util';
  import getSwal from './swal';
--import { discussionsUrl, githubUrl, publicBugReportUrl, supportEmail } from '../../common/constants';
+-import { discordUrl, discussionsUrl, publicBugReportUrl, supportEmail } from '../../common/constants';
 -import mainApi from './mainApi';
  
  const remote = window.require('@electron/remote');
  const { platform, arch } = remote.require('./index.js');
-@@ -18,23 +16,6 @@ export function openSendReportDialog({ err, message, state }: {
+@@ -17,23 +15,6 @@ export function openSendReportDialog({ err, message, state }: {
    message?: string,
    state?: unknown,
  }) {
@@ -189,7 +195,7 @@ index 7444d901..99cc604a 100644
 -    ) : (
 -      <Trans>
 -        <p>
--          If you&apos;re having a problem or question about LosslessCut, please first check the links in the <b>Help</b> menu. If you cannot find any resolution, you may ask a question in <span className="link-button" role="button" onClick={() => mainApi.openExternal(discussionsUrl)}>GitHub discussions</span> or on <span className="link-button" role="button" onClick={() => mainApi.openExternal(githubUrl)}>Discord.</span>
+-          If you&apos;re having a problem or question about LosslessCut, please first check the links in the <b>Help</b> menu. If you cannot find any resolution, you may ask a question in <span className="link-button" role="button" onClick={() => mainApi.openExternal(discussionsUrl)}>GitHub discussions</span> or on <span className="link-button" role="button" onClick={() => mainApi.openExternal(discordUrl)}>Discord.</span>
 -        </p>
 -        <p>
 -          If you believe that you found a bug in LosslessCut, you may <span className="link-button" role="button" onClick={() => mainApi.openExternal(publicBugReportUrl)}>report a bug</span>.
@@ -199,7 +205,7 @@ index 7444d901..99cc604a 100644
 -
    const errorText = (() => {
      if (err == null) return 'No error occurred.';
-     return err instanceof Error ? err.stack : String(err);
+     // eslint-disable-next-line @typescript-eslint/no-base-to-string -- err can be anything
 @@ -78,8 +59,6 @@ export function openSendReportDialog({ err, message, state }: {
      showConfirmButton: false,
      html: (

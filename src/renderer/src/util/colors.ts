@@ -15,7 +15,6 @@ function getColor(n: number) {
   return ret;
 }
 
-// eslint-disable-next-line import/prefer-default-export
 export function getSegColor(seg: SegmentColorIndex | undefined) {
   if (!seg) {
     return color({

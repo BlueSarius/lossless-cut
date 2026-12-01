@@ -21,46 +21,46 @@ Claude-Session: https://claude.ai/code/session_01WdW4mLajyN5sfxHVCHh3ao
 ---
  src/renderer/src/App.tsx                |  8 ++-
  src/renderer/src/ffmpeg.ts              |  2 +-
- src/renderer/src/hooks/useKeyframes.ts  | 86 +++++++++++++++++--------
+ src/renderer/src/hooks/useKeyframes.ts  | 85 +++++++++++++++++--------
  src/renderer/src/util/keyframes.test.ts | 14 ++++
  src/renderer/src/util/keyframes.ts      | 23 +++++++
- 5 files changed, 103 insertions(+), 30 deletions(-)
+ 5 files changed, 102 insertions(+), 30 deletions(-)
  create mode 100644 src/renderer/src/util/keyframes.test.ts
  create mode 100644 src/renderer/src/util/keyframes.ts
 
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 353c1459..80b435c6 100644
+index 590223df..1174fdba 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
-@@ -566,7 +566,7 @@ function App() {
+@@ -571,7 +571,7 @@ function App() {
  
    const { thumbnailsSorted, setThumbnails } = useThumbnails({ filePath, zoomedDuration, zoomWindowStartTime, showThumbnails });
  
 -  const { neighbouringKeyFrames, findNearestKeyFrameTime, keyframeByNumber, readAllKeyframes } = useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream: activeVideoStream, detectedFps, ffmpegExtractWindow, maxKeyframes, currentCutSegOrWholeTimeline, setWorking, setMaxKeyframes, handleError });
-+  const { neighbouringKeyFrames, findNearestKeyFrameTime, findNearestKnownKeyFrameTime, keyframeByNumber, readAllKeyframes } = useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream: activeVideoStream, detectedFps, ffmpegExtractWindow, maxKeyframes, currentCutSegOrWholeTimeline, setWorking, setMaxKeyframes, handleError });
++  const { neighbouringKeyFrames, findNearestKeyFrameTime, findNearestKnownKeyframeTime, keyframeByNumber, readAllKeyframes } = useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream: activeVideoStream, detectedFps, ffmpegExtractWindow, maxKeyframes, currentCutSegOrWholeTimeline, setWorking, setMaxKeyframes, handleError });
    const { waveforms, overviewWaveform, renderOverviewWaveform } = useWaveform({ filePath, relevantTime, waveformEnabled, audioStream: activeAudioStreams[0], ffmpegExtractWindow, fileDuration });
  
    const currentFrame = useMemo(() => {
-@@ -1567,10 +1567,12 @@ function App() {
+@@ -1569,10 +1569,12 @@ function App() {
  
    const seekClosestKeyframe = useCallback((direction: number) => {
      const sigma = detectedFps ? (1 / detectedFps) : 0.1; // because we don't want it to find the keyframe we're currently at.
 -    const time = findNearestKeyFrameTime({ time: getRelevantTime() + direction * sigma, direction });
 +    const currentTime = getRelevantTime();
 +    // If keyframes around the current position haven't been read yet (e.g. just after jumping to a new location), stay where we are
-+    const time = findNearestKnownKeyFrameTime({ fromTime: currentTime, time: currentTime + direction * sigma, direction });
++    const time = findNearestKnownKeyframeTime({ fromTime: currentTime, time: currentTime + direction * sigma, direction });
      if (time == null) return;
      seekAbs(time);
 -  }, [detectedFps, findNearestKeyFrameTime, getRelevantTime, seekAbs]);
-+  }, [detectedFps, findNearestKnownKeyFrameTime, getRelevantTime, seekAbs]);
++  }, [detectedFps, findNearestKnownKeyframeTime, getRelevantTime, seekAbs]);
  
    const onTimelineWheel = useTimelineScroll({ wheelSensitivity, mouseWheelZoomModifierKey, mouseWheelFrameSeekModifierKey, mouseWheelKeyframeSeekModifierKey, invertTimelineScroll, zoomRel, seekRel, shortStep, seekClosestKeyframe });
  
 diff --git a/src/renderer/src/ffmpeg.ts b/src/renderer/src/ffmpeg.ts
-index 01e3747d..0d868442 100644
+index 46ff2855..341181ec 100644
 --- a/src/renderer/src/ffmpeg.ts
 +++ b/src/renderer/src/ffmpeg.ts
-@@ -60,7 +60,7 @@ export function isCuttingEnd(cutTo: number, fileDuration: number | undefined) {
+@@ -51,7 +51,7 @@ export function isCuttingEnd(cutTo: number, fileDuration: number | undefined) {
    return cutTo < fileDuration;
  }
  
@@ -70,13 +70,13 @@ index 01e3747d..0d868442 100644
      from: Math.max(time - window / 2, 0),
      to: time + window / 2,
 diff --git a/src/renderer/src/hooks/useKeyframes.ts b/src/renderer/src/hooks/useKeyframes.ts
-index 97d39aa9..00ca8101 100644
+index 9b5cb5ce..3f5a726d 100644
 --- a/src/renderer/src/hooks/useKeyframes.ts
 +++ b/src/renderer/src/hooks/useKeyframes.ts
-@@ -4,10 +4,12 @@ import useDebounceOld from 'react-use/lib/useDebounce'; // Want to phase out thi
- import { useTranslation } from 'react-i18next';
+@@ -5,10 +5,12 @@ import { useTranslation } from 'react-i18next';
  
  import type { Frame } from '../ffmpeg';
+ // eslint-disable-next-line unicorn-js/consistent-compound-words -- TODO fix (new rule in @mifi/lint-config)
 -import { readFramesAroundTime, findNearestKeyFrameTime as ffmpegFindNearestKeyFrameTime, readFrames } from '../ffmpeg';
 +import { getIntervalAroundTime, findNearestKeyFrameTime as ffmpegFindNearestKeyFrameTime, readFrames } from '../ffmpeg';
  import type { FFprobeStream } from '../../../common/ffprobe';
@@ -87,9 +87,9 @@ index 97d39aa9..00ca8101 100644
  
  
  const toObj = (map: Frame[]) => Object.fromEntries(map.map((frame) => [frame.time, frame]));
-@@ -28,7 +30,8 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream,
-   const { t } = useTranslation();
+@@ -30,7 +32,8 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream,
  
+   // eslint-disable-next-line @eslint-react/naming-convention-ref-name -- TODO fix (new rule in @mifi/lint-config)
    const readingKeyframesPromise = useRef<Promise<unknown>>(undefined);
 -  const [neighbouringKeyFramesMap, setNeighbouringKeyFrames] = useState<Record<string, Frame>>({});
 +  // keyframes + the time intervals that have actually been read (so we know where we *don't* have keyframe info)
@@ -97,8 +97,8 @@ index 97d39aa9..00ca8101 100644
  
    const neighbouringKeyFrames = useMemo(() => Object.values(neighbouringKeyFramesMap), [neighbouringKeyFramesMap]);
  
-@@ -44,45 +47,76 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream,
- 
+@@ -47,45 +50,75 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream,
+   // eslint-disable-next-line unicorn-js/consistent-compound-words -- TODO fix (new rule in @mifi/lint-config)
    const findNearestKeyFrameTime = useCallback(({ time, direction }: { time: number, direction: number }) => ffmpegFindNearestKeyFrameTime({ frames: neighbouringKeyFrames, time, direction }), [neighbouringKeyFrames]);
  
 -  // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -107,18 +107,17 @@ index 97d39aa9..00ca8101 100644
 +  // Otherwise (e.g. right after a seek to a new location, before keyframes there have been read)
 +  // the "nearest" keyframe found in the cache could be far away, from a previously visited location,
 +  // while the real nearest keyframe is simply not known yet.
-+  const findNearestKnownKeyFrameTime = useCallback(({ fromTime, time, direction }: { fromTime: number, time: number, direction: number }) => {
++  const findNearestKnownKeyframeTime = useCallback(({ fromTime, time, direction }: { fromTime: number, time: number, direction: number }) => {
 +    const keyframeTime = ffmpegFindNearestKeyFrameTime({ frames: neighbouringKeyFrames, time, direction });
-+    if (keyframeTime == null) return undefined;
-+    if (!isRangeScanned(scannedIntervals, fromTime, keyframeTime)) return undefined;
++    if ((keyframeTime == null) || !isRangeScanned(scannedIntervals, fromTime, keyframeTime)) return undefined;
 +    return keyframeTime;
 +  }, [neighbouringKeyFrames, scannedIntervals]);
 +
 +  // used to discard results from a previously opened file
-+  const fileKey = useRef(0);
++  const fileKeyRef = useRef(0);
 +
 +  useEffect(() => {
-+    fileKey.current += 1;
++    fileKeyRef.current += 1;
 +    // eslint-disable-next-line react-hooks/set-state-in-effect
 +    setKeyframesState({ frames: {}, scannedIntervals: [] });
 +  }, [filePath, videoStream]);
@@ -135,7 +134,7 @@ index 97d39aa9..00ca8101 100644
 -      // We still want to calculate keyframes even if not shouldShowKeyframes because maybe we want to be able to step to the closest keyframe
 -      const shouldRun = keyframesEnabled && filePath != null && videoStream && commandedTime != null && !readingKeyframesPromise.current;
 -      if (!shouldRun) return;
-+    const myFileKey = fileKey.current;
++    const myFileKey = fileKeyRef.current;
  
 +    // If a read is already in progress, queue this one after it, instead of skipping it
 +    // (skipping meant that the new location would never get read unless the user seeked again)
@@ -149,13 +148,13 @@ index 97d39aa9..00ca8101 100644
 +      } catch {
 +        // handled below
 +      }
-+      if (fileKey.current !== myFileKey) return;
++      if (fileKeyRef.current !== myFileKey) return;
 +
 +      try {
 +        const { from, to } = getIntervalAroundTime(commandedTime, ffmpegExtractWindow);
 +        const newFrames = await readFrames({ filePath, from, to, streamIndex: videoStream.index });
 +        // Note: we don't discard the results if the user has seeked elsewhere in the meantime, because they are still valid keyframes for this file
-+        if (fileKey.current !== myFileKey) return;
++        if (fileKeyRef.current !== myFileKey) return;
 +        const createdAt = newFrames[0]?.createdAt ?? new Date();
          const newKeyFrames = newFrames.filter((frame) => frame.keyframe);
          // console.log(newFrames);
@@ -196,7 +195,7 @@ index 97d39aa9..00ca8101 100644
      // NOTE: you have to manually pass dependencies here, eslint doesn't recognize it
    }, 500, [keyframesEnabled, filePath, commandedTime, videoStream, ffmpegExtractWindow, maxKeyframes]);
  
-@@ -94,7 +128,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream,
+@@ -97,7 +130,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream,
        setWorking({ text: t('Reading all keyframes') });
        const newFrames = await readFrames({ filePath, from: start, to: end, streamIndex: videoStream.index });
        const newKeyFrames = newFrames.filter((frame) => frame.keyframe);
@@ -205,12 +204,12 @@ index 97d39aa9..00ca8101 100644
        setMaxKeyframes(newKeyFrames.length);
      } catch (err) {
        handleError({ err });
-@@ -105,7 +139,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream,
+@@ -108,7 +141,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream,
  
  
    return {
 -    neighbouringKeyFrames, findNearestKeyFrameTime, keyframeByNumber, readAllKeyframes,
-+    neighbouringKeyFrames, findNearestKeyFrameTime, findNearestKnownKeyFrameTime, keyframeByNumber, readAllKeyframes,
++    neighbouringKeyFrames, findNearestKeyFrameTime, findNearestKnownKeyframeTime, keyframeByNumber, readAllKeyframes,
    };
  }
  
@@ -236,7 +235,7 @@ index 00000000..525ea917
 +});
 diff --git a/src/renderer/src/util/keyframes.ts b/src/renderer/src/util/keyframes.ts
 new file mode 100644
-index 00000000..7ddf982e
+index 00000000..2125d587
 --- /dev/null
 +++ b/src/renderer/src/util/keyframes.ts
 @@ -0,0 +1,23 @@
@@ -247,15 +246,15 @@ index 00000000..7ddf982e
 +}
 +
 +/**
-+ * Returns true if the whole range [from, to] is covered by the union of the given intervals,
-+ * i.e. we have actually read all packets in that range, so we know every keyframe in it.
-+ */
++Returns true if the whole range [from, to] is covered by the union of the given intervals,
++i.e. we have actually read all packets in that range, so we know every keyframe in it.
++*/
 +export function isRangeScanned(intervals: Pick<ScannedInterval, 'from' | 'to'>[], from: number, to: number) {
 +  const start = Math.min(from, to);
 +  const end = Math.max(from, to);
 +
 +  let reached = start;
-+  const sorted = [...intervals].sort((a, b) => a.from - b.from);
++  const sorted = intervals.toSorted((a, b) => a.from - b.from);
 +  for (const interval of sorted) {
 +    if (interval.from > reached) break; // gap
 +    if (interval.to > reached) reached = interval.to;

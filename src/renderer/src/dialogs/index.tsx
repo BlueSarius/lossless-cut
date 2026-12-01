@@ -6,6 +6,8 @@ import { FaArrowRight, FaExclamationTriangle, FaInfoCircle, FaQuestionCircle } f
 import pMap from 'p-map';
 
 import { formatDuration } from '../util/duration';
+import { dirname } from '../util/path';
+import { parseRatio } from '../../../common/util';
 import { parseYouTube } from '../edlFormats';
 import { isMasBuild, isWindows, testFailFsOperation, trashFile, unlinkWithRetry } from '../util';
 import type { ParseTimecode } from '../types';
@@ -14,18 +16,39 @@ import { dangerColor, primaryColor, warningColor } from '../colors';
 import getSwal from '../swal';
 import mainApi from '../mainApi';
 
-const { lstat } = window.require('node:fs/promises');
-const { dialog } = window.require('@electron/remote');
+const { lstat, stat } = window.require('node:fs/promises');
+const remote = window.require('@electron/remote');
+const { dialog } = remote;
+const { configStore } = remote.require('./index.js');
 
+
+// Without a defaultPath, Electron (since v43) opens dialogs in Downloads, and the OS no longer remembers the last used folder, so we remember it ourselves
+async function getLastDialogDir() {
+  const dir = configStore.get('lastDialogDir');
+  // A missing folder would end up in the file name box on Windows
+  if (dir == null || !(await stat(dir).then((stats) => stats.isDirectory()).catch(() => false))) return undefined;
+  return dir;
+}
 
 // https://github.com/mifi/lossless-cut/issues/1495
 export const showOpenDialog = async ({
   filters = isWindows ? [{ name: i18n.t('All Files'), extensions: ['*'] }] : undefined,
   title,
+  defaultPath,
   ...props
-}: Omit<Parameters<typeof dialog.showOpenDialog>[0], 'title'> & { title: string }) => (
-  dialog.showOpenDialog({ ...props, title, ...(filters != null ? { filters } : {}) })
-);
+}: Omit<Parameters<typeof dialog.showOpenDialog>[0], 'title'> & { title: string }) => {
+  const effectiveDefaultPath = defaultPath || await getLastDialogDir();
+  const result = await dialog.showOpenDialog({ ...props, title, ...(effectiveDefaultPath != null && { defaultPath: effectiveDefaultPath }), ...(filters != null && { filters }) });
+  const [firstPath] = result.filePaths;
+  if (!result.canceled && firstPath != null) {
+    try {
+      configStore.set('lastDialogDir', dirname(firstPath));
+    } catch (err) {
+      console.error('Failed to save last dialog folder', err);
+    }
+  }
+  return result;
+};
 
 export async function askForYouTubeInput({ fileDuration }: { fileDuration?: number | undefined }) {
   const example = i18n.t('YouTube video description\n00:00 Intro\n00:01 Chapter 2\n00:00:02.123 Chapter 3');
@@ -62,7 +85,7 @@ export async function askForInputDir(defaultPath?: string | undefined) {
     message: i18n.t('Press confirm to grant LosslessCut access to write the project file (due to App Sandbox restrictions).'),
     buttonLabel: i18n.t('Confirm'),
   });
-  return (filePaths && filePaths.length === 1) ? filePaths[0] : undefined;
+  return (filePaths?.length === 1) ? filePaths[0] : undefined;
 }
 
 export async function askForOutDir(defaultPath?: string | undefined) {
@@ -91,7 +114,7 @@ export async function askForFfPath(defaultPath?: string | undefined) {
     defaultPath: defaultPath!,
     title: i18n.t('Select custom FFmpeg directory'),
   });
-  return (filePaths && filePaths.length === 1) ? filePaths[0] : undefined;
+  return (filePaths?.length === 1) ? filePaths[0] : undefined;
 }
 
 export type OpenFileResponse = 'open' | 'project' | 'tracks' | 'subtitles' | 'addToBatch' | 'mergeWithCurrentFile';
@@ -239,8 +262,7 @@ export async function askForSegmentDuration({ totalDuration, inputPlaceholder, p
 // https://github.com/mifi/lossless-cut/issues/1153
 async function askForSegmentsRandomDurationRange() {
   function parse(str: string) {
-    // eslint-disable-next-line unicorn/better-regex
-    const match = str.replaceAll(/\s/g, '').match(/^duration([\d.]+)to([\d.]+),gap([-\d.]+)to([-\d.]+)$/i);
+    const match = /^duration([\d.]+)to([\d.]+),gap([-\d.]+)to([-\d.]+)$/i.exec(str.replaceAll(/\s/g, ''));
     if (!match) return undefined;
     const values = match.slice(1);
     const parsed = values.map((val) => parseFloat(val));
@@ -325,7 +347,7 @@ export interface CleanupChoicesType {
 export type CleanupChoice = keyof CleanupChoicesType;
 
 function parseBytesHuman(str: string) {
-  const match = str.replaceAll(/\s/g, '').match(/^(\d+)([gkmt]?)b$/i);
+  const match = /^(\d+)([gkmt]?)b$/i.exec(str.replaceAll(/\s/g, ''));
   if (!match) return undefined;
   const size = parseInt(match[1]!, 10);
   const unit = match[2]!.toLowerCase();
@@ -502,8 +524,8 @@ export async function askForPlaybackRate({ detectedFps, outputPlaybackRate }: { 
   function parseValue(v: string) {
     if (v.trim() === '') return 1; // default to 1 if empty
 
-    const newFps = parseFloat(v);
-    if (!Number.isNaN(newFps)) {
+    const newFps = v.includes('/') ? parseRatio(v) : parseFloat(v); // allow e.g. 30000/1001
+    if (newFps != null && !Number.isNaN(newFps)) {
       return newFps / fps;
     }
     return undefined;
@@ -546,11 +568,9 @@ export async function promptDownloadMediaUrl(outPath: string) {
 export async function deleteFiles({ paths, deleteIfTrashFails, signal }: { paths: string[], deleteIfTrashFails?: boolean | undefined, signal: AbortSignal }) {
   const failedToTrashFiles: string[] = [];
 
-  // eslint-disable-next-line no-restricted-syntax
   for (const path of paths) {
     try {
       if (testFailFsOperation) throw new Error('test trash failure');
-      // eslint-disable-next-line no-await-in-loop
       await trashFile(path);
       signal.throwIfAborted();
     } catch (err) {

@@ -1,15 +1,19 @@
-export const homepageUrl = 'https://losslesscut.app/';
-export const githubUrl = 'https://github.com/mifi/lossless-cut/';
-export const getReleaseUrl = (version: string) => `https://github.com/mifi/lossless-cut/releases/tag/v${version}`;
-export const compareReleasesUrl = (fromVersion: string, toVersion: string) => `https://github.com/mifi/lossless-cut/compare/v${fromVersion}...v${toVersion}`;
-export const licensesUrl = 'https://losslesscut.mifi.no/licenses.txt';
-export const thanksUrl = 'https://mifi.no/thanks';
-export const usageUrl = 'https://mifi.no/losslesscut/usage';
-export const faqUrl = 'https://mifi.no/losslesscut/faq';
-export const featureRequestUrl = 'https://mifi.no/losslesscut/feature-request';
-export const troubleshootingUrl = 'https://mifi.no/losslesscut/troubleshooting';
-// Note: https://github.com/mifi/lossless-cut/blob/master/docs/file-name-template.md used to be https://github.com/mifi/lossless-cut/blob/master/docs.md#custom-exported-file-names
-export const exportedFileNameTemplateHelpUrl = 'https://mifi.no/losslesscut/file-name-template';
-export const selectSegmentByExpressionHelpUrl = 'https://mifi.no/losslesscut/select-segments-by-expression';
-export const editSegmentByExpressionHelpUrl = 'https://mifi.no/losslesscut/edit-segments-by-expression';
-export const changeEnabledStreamsExpressionHelpUrl = 'https://mifi.no/losslesscut/select-tracks-by-expression';
+import { githubUrl } from './links.ts';
+import { getAppLinkUrl, websiteUrl } from './websiteUrls.ts';
+
+export { githubUrl } from './links.ts';
+
+export const homepageUrl = `${websiteUrl}/`;
+export const getReleaseUrl = (version: string) => `${githubUrl}/releases/tag/v${version}`;
+export const compareReleasesUrl = (fromVersion: string, toVersion: string) => `${githubUrl}/compare/v${fromVersion}...v${toVersion}`;
+export const licensesUrl = getAppLinkUrl('licenses');
+export const thanksUrl = getAppLinkUrl('thanks');
+// Link to losslesscut.app pages (and anything that may move) only through websiteUrls.ts, see the rules there.
+export const usageUrl = getAppLinkUrl('usage');
+export const faqUrl = getAppLinkUrl('faq');
+export const featureRequestUrl = getAppLinkUrl('feature-request');
+export const troubleshootingUrl = getAppLinkUrl('troubleshooting');
+export const exportedFileNameTemplateHelpUrl = getAppLinkUrl('file-name-template');
+export const selectSegmentByExpressionHelpUrl = getAppLinkUrl('select-segments-by-expression');
+export const editSegmentByExpressionHelpUrl = getAppLinkUrl('edit-segments-by-expression');
+export const changeEnabledStreamsExpressionHelpUrl = getAppLinkUrl('select-tracks-by-expression');

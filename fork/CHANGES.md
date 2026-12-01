@@ -7,8 +7,8 @@ How to sync: see [`SYNC.md`](SYNC.md). Each change has a folder in `changes/` wi
 
 | | |
 |---|---|
-| **Last synced upstream commit** | `70f2663a7a7c995903701acd2f616d057f4fdc2f` (upstream `master`, 2026-10-01, after v3.69.0) |
-| **Synced on** | — (original fork point, no sync done yet) |
+| **Last synced upstream commit** | `a30b05393768002f52a14b02fa8da374471c25a0` (upstream `master`, 2026-11-25, after v3.70.2) |
+| **Synced on** | 2026-12-01 |
 
 ## Changes (applied in this order)
 
@@ -21,7 +21,7 @@ How to sync: see [`SYNC.md`](SYNC.md). Each change has a folder in `changes/` wi
 | [05-undo-fixes](changes/05-undo-fixes/recipe.md) | Undo works when history is full; drag = 1 step; selection not undoable; Edit menu undo | fix | – | active |
 | [06-undo-z-on-any-layout](changes/06-undo-z-on-any-layout/recipe.md) | Undo/redo follow the letter Z (QWERTZ); menu shows real shortcut | preference | 05, 03 | active |
 | [07-keyframe-seek-before-loaded](changes/07-keyframe-seek-before-loaded/recipe.md) | Prev/next keyframe doesn't jump to stale far-away keyframes | fix | – | active |
-| [08-ci-windows-only](changes/08-ci-windows-only/recipe.md) | Test workflow: Windows only, runs once per PR (not per push + PR) | infra | – | active |
+| [08-ci-windows-only](changes/08-ci-windows-only/recipe.md) | Test workflow: Windows only (the once-per-PR part is upstream since `0fe3caa9`) | infra | – | active |
 
 Status values: `active` · `needs-rework` (patch is stale; rebuild it from the recipe) · `dropped (<reason / upstream commit>)`.
 To add a new change: create `changes/NN-name/recipe.md`, give its commits a `Fork-Change: NN-name` trailer, and add a row here.
@@ -32,3 +32,4 @@ To add a new change: create `changes/NN-name/recipe.md`, give its commits a `For
 |---|---|---|
 | 2026-11-27 | trial only: v3.70.2 | 02, 04, 05, 07 apply cleanly. 03 conflicts (types.ts, updateChecker.ts, App.tsx, StreamsSelector.tsx, Settings.tsx, streams.ts, constants.ts, index.ts, reporting.tsx). 06 conflicts, probably only because 03 was missing. |
 | 2026-11-27 | trial only: upstream master `a30b0539` | Same as above, plus 02 (colors.ts) and 07 (useKeyframes.ts) conflict. |
+| 2026-12-01 | upstream master `a30b0539` | Synced. 04, 05 applied cleanly. 02 (colors.ts), 06 (App.tsx, index.ts), 07 (useKeyframes.ts) had small conflicts. 03 rebuilt from the recipe (upstream moved config types to zod and rewrote the update checker and links). 08 trimmed to Windows-only (upstream now runs tests once per PR). All patches adjusted to upstream's new oxlint rules. |

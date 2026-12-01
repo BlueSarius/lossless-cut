@@ -28,10 +28,10 @@ Claude-Session: https://claude.ai/code/session_01WaKzAzqVE95o3kt4D9v1V7
  create mode 100644 src/renderer/src/util/history.ts
 
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index d459d80f..8e382ec2 100644
+index 5e0e5f68..3cba88ec 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
-@@ -669,8 +669,7 @@ function App() {
+@@ -674,8 +674,7 @@ function App() {
      playingRef.current = false;
      setPlaybackMode(undefined);
      setFileDuration(undefined);
@@ -42,10 +42,10 @@ index d459d80f..8e382ec2 100644
      setRotation(360);
      setProgress(undefined);
 diff --git a/src/renderer/src/Timeline.tsx b/src/renderer/src/Timeline.tsx
-index 2fab8985..ebb1c474 100644
+index 7f99410a..3eda73cd 100644
 --- a/src/renderer/src/Timeline.tsx
 +++ b/src/renderer/src/Timeline.tsx
-@@ -312,6 +312,9 @@ function Timeline({
+@@ -315,6 +315,9 @@ function Timeline({
  
      mouseDownRef.current = e.target;
  
@@ -55,9 +55,9 @@ index 2fab8985..ebb1c474 100644
      function onMouseMove(e2: MouseEvent) {
        if (mouseDownRef.current == null) return;
        const mouseDragTimelinePos = getMouseTimelinePos(e2);
-@@ -319,11 +322,11 @@ function Timeline({
+@@ -322,11 +325,11 @@ function Timeline({
        try {
-         // eslint-disable-next-line unicorn/prefer-switch
+         // eslint-disable-next-line unicorn-js/prefer-switch
          if (resizingSegmentRef.current?.operation === 'start') {
 -          setCutTime('start', mouseDragTimelinePos);
 +          setCutTime('start', mouseDragTimelinePos, historyOptions);
@@ -71,11 +71,11 @@ index 2fab8985..ebb1c474 100644
        } catch (err) {
          console.warn('Error while resizing segment:', err instanceof Error ? err.message : err);
 diff --git a/src/renderer/src/hooks/useSegments.tsx b/src/renderer/src/hooks/useSegments.tsx
-index a9b9f647..2b041c49 100644
+index 74401fa3..270c9d98 100644
 --- a/src/renderer/src/hooks/useSegments.tsx
 +++ b/src/renderer/src/hooks/useSegments.tsx
 @@ -1,6 +1,5 @@
- import type { MutableRefObject, FormEvent } from 'react';
+ import type { RefObject, SubmitEvent } from 'react';
  import { useCallback, useRef, useMemo, useState, useEffect } from 'react';
 -import { useStateWithHistory } from 'react-use/lib/useStateWithHistory';
  import i18n from 'i18next';
@@ -90,7 +90,7 @@ index a9b9f647..2b041c49 100644
  import Button, { DialogButton } from '../components/Button';
  import { ButtonRow } from '../components/Dialog';
  import * as Dialog from '../components/Dialog';
-@@ -87,7 +88,7 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
+@@ -85,7 +86,7 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
      return addSegmentColorIndex(createSegment(segment), segColorCounterRef.current);
    }, [setSegColorCounter]);
  
@@ -99,7 +99,7 @@ index a9b9f647..2b041c49 100644
      [],
      100,
    );
-@@ -113,7 +114,7 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
+@@ -109,7 +110,7 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
      setSegColorCounter(0);
    }, [setSegColorCounter]);
  
@@ -108,7 +108,7 @@ index a9b9f647..2b041c49 100644
      function clampValue(val: number | undefined) {
        if (val == null || Number.isNaN(val)) return undefined;
        const clamped = Math.max(val, 0);
-@@ -143,11 +144,11 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
+@@ -138,11 +139,11 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
      });
  
      if (typeof newSegmentsOrFn === 'function') {
@@ -122,7 +122,7 @@ index a9b9f647..2b041c49 100644
    }, [setCutSegments]);
  
    const clearSegments = useCallback(() => {
-@@ -448,16 +449,16 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
+@@ -440,17 +441,17 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
      safeSetCutSegments((existingSegments) => combineSelectedSegments2(existingSegments));
    }, [safeSetCutSegments]);
  
@@ -132,6 +132,7 @@ index a9b9f647..2b041c49 100644
      const cutSegmentsNew = [...cutSegments];
      const existing = cutSegments[index];
      invariant(existing != null);
+     // eslint-disable-next-line unicorn-js/no-confusing-array-splice -- TODO fix (new rule in @mifi/lint-config)
      cutSegmentsNew.splice(index, 1, { ...existing, ...newProps });
 -    safeSetCutSegments(cutSegmentsNew, fileDuration);
 +    safeSetCutSegments(cutSegmentsNew, fileDuration, historyOptions);
@@ -141,14 +142,15 @@ index a9b9f647..2b041c49 100644
 +  const setCutTime = useCallback((type: 'start' | 'end' | 'move', time: number | undefined, historyOptions?: SetStateWithHistoryOptions) => {
      if (!isDurationValid(fileDuration) || currentCutSeg == null) return;
  
-     const clampStart = (start: number) => Math.min(Math.max(start, 0), fileDuration);
-@@ -468,20 +469,20 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
+     // eslint-disable-next-line unicorn-js/no-unnecessary-parameters -- TODO fix (new rule in @mifi/lint-config)
+@@ -462,14 +463,14 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
        if (currentCutSeg.end != null && time >= currentCutSeg.end) {
          throw new UserFacingError(i18n.t('Segment start time must precede end time'));
        }
 -      updateSegAtIndex(currentSegIndexSafe, { start: clampStart(time) });
 +      updateSegAtIndex(currentSegIndexSafe, { start: clampStart(time) }, historyOptions);
      }
+     // eslint-disable-next-line unicorn-js/prefer-else-if -- TODO fix (new rule in @mifi/lint-config)
      if (type === 'end') {
        if (time != null && time <= currentCutSeg.start) {
          throw new UserFacingError(i18n.t('Segment start time must precede end time'));
@@ -156,8 +158,9 @@ index a9b9f647..2b041c49 100644
 -      updateSegAtIndex(currentSegIndexSafe, { end: clampEnd(time) });
 +      updateSegAtIndex(currentSegIndexSafe, { end: clampEnd(time) }, historyOptions);
      }
+     // eslint-disable-next-line unicorn-js/prefer-else-if -- TODO fix (new rule in @mifi/lint-config)
      if (type === 'move') {
-       invariant(time != null);
+@@ -477,7 +478,7 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
        updateSegAtIndex(currentSegIndexSafe, {
          start: clampStart(time),
          ...(currentCutSeg.end != null && { end: clampEnd(time + (currentCutSeg.end - currentCutSeg.start)) }),
@@ -199,7 +202,7 @@ index 00000000..d047787a
 +  return [getCurrentState(history), setState, historyControls] as const;
 +}
 diff --git a/src/renderer/src/types.ts b/src/renderer/src/types.ts
-index d4c0b9a9..ea443942 100644
+index 494f47e4..a798d355 100644
 --- a/src/renderer/src/types.ts
 +++ b/src/renderer/src/types.ts
 @@ -2,6 +2,7 @@ import type { MenuItem, MenuItemConstructorOptions } from 'electron';
@@ -210,7 +213,7 @@ index d4c0b9a9..ea443942 100644
  
  
  export interface ChromiumHTMLVideoElement extends HTMLVideoElement {
-@@ -126,7 +127,7 @@ export type ParseTimecode = (val: string) => number | undefined;
+@@ -123,7 +124,7 @@ export type ParseTimecode = (val: string) => number | undefined;
  
  export type GetFrameCount = (sec: number) => number | undefined;
  
@@ -221,7 +224,7 @@ index d4c0b9a9..ea443942 100644
  
 diff --git a/src/renderer/src/util/history.test.ts b/src/renderer/src/util/history.test.ts
 new file mode 100644
-index 00000000..7cec36d2
+index 00000000..5449f931
 --- /dev/null
 +++ b/src/renderer/src/util/history.test.ts
 @@ -0,0 +1,63 @@
@@ -247,7 +250,7 @@ index 00000000..7cec36d2
 +
 +  it('undoes one step at a time after capacity has been exceeded', () => {
 +    let h = pushAll(['s1', 's2', 's3', 's4'], 3);
-+    expect(h.entries).toEqual(['s2', 's3', 's4']);
++    expect(h.entries).toStrictEqual(['s2', 's3', 's4']);
 +    h = undoHistory(h);
 +    expect(getCurrentState(h)).toBe('s3');
 +    h = undoHistory(h);
@@ -259,7 +262,7 @@ index 00000000..7cec36d2
 +  it('drops redo entries when a new state is pushed', () => {
 +    let h = undoHistory(pushAll(['s1', 's2'], 10));
 +    h = pushHistory(h, 'x', 10);
-+    expect(h.entries).toEqual(['s0', 's1', 'x']);
++    expect(h.entries).toStrictEqual(['s0', 's1', 'x']);
 +    expect(getCurrentState(redoHistory(h))).toBe('x');
 +  });
 +
@@ -273,19 +276,19 @@ index 00000000..7cec36d2
 +    h = pushHistory(h, 'drag1', 10, 'a');
 +    h = pushHistory(h, 'drag2', 10, 'a');
 +    h = pushHistory(h, 'drag3', 10, 'a');
-+    expect(h.entries).toEqual(['s0', 's1', 'drag3']);
++    expect(h.entries).toStrictEqual(['s0', 's1', 'drag3']);
 +    expect(getCurrentState(undoHistory(h))).toBe('s1');
 +
 +    // a different key starts a new step
 +    h = pushHistory(h, 'other', 10, 'b');
-+    expect(h.entries).toEqual(['s0', 's1', 'drag3', 'other']);
++    expect(h.entries).toStrictEqual(['s0', 's1', 'drag3', 'other']);
 +  });
 +
 +  it('does not coalesce into an entry reached by undo', () => {
 +    let h = pushHistory(pushAll(['s1'], 10), 'drag1', 10, 'a');
 +    h = redoHistory(undoHistory(h));
 +    h = pushHistory(h, 'drag2', 10, 'a');
-+    expect(h.entries).toEqual(['s0', 's1', 'drag1', 'drag2']);
++    expect(h.entries).toStrictEqual(['s0', 's1', 'drag1', 'drag2']);
 +  });
 +});
 diff --git a/src/renderer/src/util/history.ts b/src/renderer/src/util/history.ts
