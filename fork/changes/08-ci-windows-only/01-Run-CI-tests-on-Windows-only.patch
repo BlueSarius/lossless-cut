@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 22:51:26 +0000
+Subject: [PATCH] Run CI tests on Windows only
+
+The trigger part (once per PR) is now done by upstream itself, so only
+the Windows-only matrix remains.
+
+Fork-Change: 08-ci-windows-only
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WdW4mQPm3gAGP3uybSgfe1
+---
+ .github/workflows/test.yml | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/.github/workflows/test.yml b/.github/workflows/test.yml
+index ec0a8b1d..c102966a 100644
+--- a/.github/workflows/test.yml
++++ b/.github/workflows/test.yml
+@@ -13,7 +13,8 @@ jobs:
+ 
+     strategy:
+       matrix:
+-        os: [ubuntu-latest, windows-latest]
++        # Fork: Windows only (the fork is only built and used on Windows)
++        os: [windows-latest]
+ 
+     steps:
+       # Windows fix. See https://github.com/actions/checkout/issues/226

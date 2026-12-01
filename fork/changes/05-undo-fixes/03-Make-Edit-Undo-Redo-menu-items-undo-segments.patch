@@ -13,14 +13,14 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WaKzAzqVE95o3kt4D9v1V7
 ---
  src/main/menu.ts         | 21 +++++++++++++++++++--
- src/renderer/src/App.tsx | 20 +++++++++++++++++++-
- 2 files changed, 38 insertions(+), 3 deletions(-)
+ src/renderer/src/App.tsx | 21 ++++++++++++++++++++-
+ 2 files changed, 39 insertions(+), 3 deletions(-)
 
 diff --git a/src/main/menu.ts b/src/main/menu.ts
-index 0848f29c..e8a570a0 100644
+index ff93d60f..0227adf3 100644
 --- a/src/main/menu.ts
 +++ b/src/main/menu.ts
-@@ -239,8 +239,25 @@ export default ({ app, mainWindow, isStoreBuild, openExternal }: {
+@@ -240,8 +240,25 @@ export default ({ app, mainWindow, isStoreBuild, openExternal }: {
        submenu: [
          // https://github.com/mifi/lossless-cut/issues/610
          // https://github.com/mifi/lossless-cut/issues/1183
@@ -49,10 +49,10 @@ index 0848f29c..e8a570a0 100644
          { role: 'cut', label: esc(t('Cut')) },
          { role: 'copy', label: esc(t('Copy')) },
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 8e382ec2..d1e7f947 100644
+index 3cba88ec..cd457078 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
-@@ -2354,7 +2354,25 @@ function App() {
+@@ -2358,7 +2358,26 @@ function App() {
        }
      }
  
@@ -65,6 +65,7 @@ index 8e382ec2..d1e7f947 100644
 +    // Edit menu undo/redo: undo the text being edited, otherwise the segments
 +    const menuUndoRedo = (type: 'undo' | 'redo') => {
 +      if (isTextFieldFocused()) {
++        // eslint-disable-next-line @typescript-eslint/no-deprecated
 +        document.execCommand(type);
 +        return;
 +      }
@@ -78,7 +79,7 @@ index 8e382ec2..d1e7f947 100644
        // actions with arguments:
        [
          'openFiles',
-@@ -2422,7 +2440,7 @@ function App() {
+@@ -2426,7 +2445,7 @@ function App() {
        ipcActions.forEach(([key, action]) => ipcRenderer.off(key, action));
        ipcRenderer.off('apiAction', tryApiAction);
      };

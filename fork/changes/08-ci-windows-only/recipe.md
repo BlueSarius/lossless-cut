@@ -1,18 +1,18 @@
-# 08 — CI tests on Windows only, once per PR
+# 08 — CI tests on Windows only
 
 **Type:** infra (saves CI time) · **Depends on:** nothing
 
 ## What & why
-Upstream's `Test` workflow runs on `ubuntu-latest` and `windows-latest`, and runs on every push **and** every pull request, so each PR commit was tested twice. This fork is only built and used on Windows, so:
-1. The test matrix is **Windows only**.
-2. It runs on **pull requests** and on **pushes to `master`**, not on every branch push.
+Upstream's `Test` workflow runs on `ubuntu-latest` and `windows-latest`. This fork is only built and used on Windows, so the test matrix is **Windows only**.
+
+(This change used to also restrict the triggers to pull requests + pushes to `master`, so each PR commit wasn't tested twice. Upstream does that itself since `0fe3caa9` "Tests: don't run twice for each push to a pull request", so that part was dropped in the sync to `a30b0539`.)
 
 ## How
 In `.github/workflows/test.yml`:
-- Replace `on: [push, pull_request]` with `on: { push: { branches: [master] }, pull_request: }` (block style).
 - Change the matrix to `os: [windows-latest]`.
+- If upstream's triggers ever go back to running on every push, restrict them again to `push: branches: [master]` + `pull_request`.
 
-If upstream renames the workflow or adds more OSes or jobs, apply the same idea: keep only Windows and the PR + master triggers.
+If upstream renames the workflow or adds more OSes or jobs, apply the same idea: keep only Windows.
 Leave `build.yml` (upstream's release build) alone. It only runs on tags, a schedule or manually, and is not used by this fork. The fork's builds use `build-windows.yml` (change 01).
 
 ## Verify

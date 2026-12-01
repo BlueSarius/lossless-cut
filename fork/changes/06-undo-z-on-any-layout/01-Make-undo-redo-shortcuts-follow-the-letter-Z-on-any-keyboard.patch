@@ -28,18 +28,18 @@ Claude-Session: https://claude.ai/code/session_01WaKzAzqVE95o3kt4D9v1V7
  create mode 100644 src/renderer/src/util/keyBindings.ts
 
 diff --git a/src/main/index.ts b/src/main/index.ts
-index 86872ae5..492cf067 100644
+index 0b49e3c9..6ed381f6 100644
 --- a/src/main/index.ts
 +++ b/src/main/index.ts
-@@ -23,6 +23,7 @@ import mitt from 'mitt';
+@@ -26,6 +26,7 @@ import mitt from 'mitt';
  
  import logger from './logger.js';
  import menu from './menu.js';
 +import type { UndoRedoAccelerators } from './menu.js';
  import * as configStore from './configStore.js';
- import { isLinux, isWindows, isMac, platform, arch, pathExists } from './util.js';
+ import { isLinux, isWindows, isMac, platform, arch, pathExists, resolveCliFileArgs, parseCliKeyboardActionArgs, parseSettingsJson } from './util.js';
  import { appName } from './common.js';
-@@ -224,9 +225,12 @@ async function openExternal(url: string) {
+@@ -237,9 +238,12 @@ async function openExternal(url: string) {
    await shell.openExternal(url);
  }
  
@@ -47,13 +47,13 @@ index 86872ae5..492cf067 100644
 +let undoRedoAccelerators: UndoRedoAccelerators = {};
 +
  function updateMenu() {
-   assert(mainWindow);
+   assert.ok(mainWindow);
 -  menu({ app, mainWindow, isStoreBuild, openExternal });
 +  menu({ app, mainWindow, isStoreBuild, openExternal, undoRedoAccelerators });
  }
  
  async function changeLanguage(language: string | null) {
-@@ -353,6 +357,11 @@ async function init() {
+@@ -372,6 +376,11 @@ async function init() {
  
      ipcMain.on('setLanguage', (_e, newLanguage) => changeLanguage(newLanguage));
  
@@ -66,7 +66,7 @@ index 86872ae5..492cf067 100644
        try {
          await stat(path);
 diff --git a/src/main/menu.ts b/src/main/menu.ts
-index e8a570a0..ae826837 100644
+index 0227adf3..eee31bb3 100644
 --- a/src/main/menu.ts
 +++ b/src/main/menu.ts
 @@ -14,12 +14,26 @@ const esc = (val: string) => val.replaceAll('&', '&&');
@@ -97,7 +97,7 @@ index e8a570a0..ae826837 100644
    // todo TS mainWindow.webContents.send
    const menu: (MenuItemConstructorOptions | MenuItem)[] = [
      ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
-@@ -244,7 +258,7 @@ export default ({ app, mainWindow, isStoreBuild, openExternal }: {
+@@ -245,7 +259,7 @@ export default ({ app, mainWindow, isStoreBuild, openExternal }: {
          // only do native undo/redo (for text fields), like `role: 'undo'` does.
          {
            label: esc(t('Undo')),
@@ -106,7 +106,7 @@ index e8a570a0..ae826837 100644
            click(_menuItem, _window, event) {
              if (event.triggeredByAccelerator) mainWindow.webContents.undo();
              else mainWindow.webContents.send('menuUndo');
-@@ -252,7 +266,7 @@ export default ({ app, mainWindow, isStoreBuild, openExternal }: {
+@@ -253,7 +267,7 @@ export default ({ app, mainWindow, isStoreBuild, openExternal }: {
          },
          {
            label: esc(t('Redo')),
@@ -116,20 +116,20 @@ index e8a570a0..ae826837 100644
              if (event.triggeredByAccelerator) mainWindow.webContents.redo();
              else mainWindow.webContents.send('menuRedo');
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index d1e7f947..353c1459 100644
+index cd457078..590223df 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
-@@ -84,7 +84,9 @@ import {
-   getOutFileExtension,
+@@ -86,7 +86,9 @@ import {
    getSuffixedOutPath,
    calculateTimelinePercent,
+   getFileDir,
 +  isMac,
  } from './util';
 +import { getUndoRedoAccelerators, localizeUndoRedoKeyBindings } from './util/keyBindings';
  import getSwal, { errorToast, showPlaybackFailedMessage } from './swal';
  import { adjustRate } from './util/rate-calculator';
  import { askExtractFramesAsImages } from './dialogs/extractFrames';
-@@ -2218,6 +2220,17 @@ function App() {
+@@ -2224,6 +2226,17 @@ function App() {
  
    const { keyboardLayoutMap, updateKeyboardLayout } = useKeyboard({ keyBindings, keyUpActions, getKeyboardAction, closeExportConfirm, exportConfirmOpen });
  
@@ -149,7 +149,7 @@ index d1e7f947..353c1459 100644
      document.ondragover = dragPreventer;
 diff --git a/src/renderer/src/util/keyBindings.test.ts b/src/renderer/src/util/keyBindings.test.ts
 new file mode 100644
-index 00000000..c081f903
+index 00000000..f41c5ece
 --- /dev/null
 +++ b/src/renderer/src/util/keyBindings.test.ts
 @@ -0,0 +1,76 @@
@@ -175,7 +175,7 @@ index 00000000..c081f903
 +  });
 +
 +  it('moves default undo/redo to the key labeled Z on a German layout', () => {
-+    expect(localizeUndoRedoKeyBindings(defaultBindings, germanLayout)).toEqual([
++    expect(localizeUndoRedoKeyBindings(defaultBindings, germanLayout)).toStrictEqual([
 +      { keys: 'KeyZ', action: 'timelineToggleComfortZoom' },
 +      { keys: 'ControlLeft+KeyY', action: 'undo' },
 +      { keys: 'MetaLeft+KeyY', action: 'undo' },
@@ -220,18 +220,18 @@ index 00000000..c081f903
 +describe('getUndoRedoAccelerators', () => {
 +  it('picks the right binding for the platform', () => {
 +    const localized = localizeUndoRedoKeyBindings(defaultBindings, germanLayout);
-+    expect(getUndoRedoAccelerators(localized, germanLayout, false)).toEqual({ undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z' });
-+    expect(getUndoRedoAccelerators(localized, germanLayout, true)).toEqual({ undo: 'Command+Z', redo: 'Command+Shift+Z' });
++    expect(getUndoRedoAccelerators(localized, germanLayout, false)).toStrictEqual({ undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z' });
++    expect(getUndoRedoAccelerators(localized, germanLayout, true)).toStrictEqual({ undo: 'Command+Z', redo: 'Command+Shift+Z' });
 +  });
 +
 +  it('follows changed bindings', () => {
 +    const bindings: KeyBinding[] = [{ keys: 'ControlLeft+KeyA', action: 'undo' }];
-+    expect(getUndoRedoAccelerators(bindings, usLayout, false)).toEqual({ undo: 'Ctrl+A', redo: undefined });
++    expect(getUndoRedoAccelerators(bindings, usLayout, false)).toStrictEqual({ undo: 'Ctrl+A', redo: undefined });
 +  });
 +});
 diff --git a/src/renderer/src/util/keyBindings.ts b/src/renderer/src/util/keyBindings.ts
 new file mode 100644
-index 00000000..963e0d71
+index 00000000..23e5f1d8
 --- /dev/null
 +++ b/src/renderer/src/util/keyBindings.ts
 @@ -0,0 +1,95 @@
@@ -251,14 +251,14 @@ index 00000000..963e0d71
 +// Move the default undo/redo bindings to the physical key that has the letter Z in the current keyboard layout.
 +// Bindings changed by the user are left alone.
 +export function localizeUndoRedoKeyBindings(keyBindings: KeyBinding[], keyboardLayoutMap: KeyboardLayoutMap): KeyBinding[] {
-+  const zCode = [...keyboardLayoutMap.entries()].find(([, char]) => char.toLowerCase() === 'z')?.[0];
++  const zCode = keyboardLayoutMap.entries().find(([, char]) => char.toLowerCase() === 'z')?.[0];
 +  if (zCode == null || zCode === 'KeyZ') return keyBindings;
 +
 +  const existingKeys = new Set(keyBindings.map(({ keys }) => keys));
 +  let changed = false;
 +  const newBindings = keyBindings.map((binding) => {
 +    if (letterBasedDefaultBindings[binding.keys] !== binding.action) return binding;
-+    const keys = binding.keys.replace('KeyZ', zCode);
++    const keys = binding.keys.replace('KeyZ', () => zCode);
 +    if (existingKeys.has(keys)) return binding; // don't create a duplicate binding
 +    changed = true;
 +    return { ...binding, keys };
@@ -308,7 +308,7 @@ index 00000000..963e0d71
 +  else if (acceleratorKeyNames[mainKey!] != null) keyName = acceleratorKeyNames[mainKey!];
 +  else {
 +    const char = keyboardLayoutMap.get(mainKey!);
-+    if (char != null && char.length === 1) keyName = char === '+' ? 'Plus' : char.toUpperCase();
++    if (char?.length === 1) keyName = char === '+' ? 'Plus' : char.toUpperCase();
 +  }
 +  if (keyName == null) return undefined;
 +
@@ -321,7 +321,7 @@ index 00000000..963e0d71
 +    const isMetaBinding = (keys: string) => keys.split('+').some((code) => code === 'MetaLeft' || code === 'MetaRight');
 +    // prefer Cmd bindings on macOS, and non-Win key bindings on other platforms
 +    const bindings = keyBindings.filter((binding) => binding.action === action)
-+      .sort((a, b) => Number(isMetaBinding(b.keys) === isMac) - Number(isMetaBinding(a.keys) === isMac));
++      .toSorted((a, b) => Number(isMetaBinding(b.keys) === isMac) - Number(isMetaBinding(a.keys) === isMac));
 +    for (const { keys } of bindings) {
 +      const accelerator = keyBindingToAccelerator(keys, keyboardLayoutMap, isMac);
 +      if (accelerator != null) return accelerator;
