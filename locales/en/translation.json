@@ -258,6 +258,7 @@
   "Enter value": "Enter value",
   "Error": "Error",
   "Error code: {{errorCode}}. This could mean that anti-virus or something else is blocking the execution of FFmpeg. Make sure the following file exists and is executable:": "Error code: {{errorCode}}. This could mean that anti-virus or something else is blocking the execution of FFmpeg. Make sure the following file exists and is executable:",
+  "Estimated output size:": "Estimated output size:",
   "Examples": "Examples",
   "Existing files will be overwritten without warning!": "Existing files will be overwritten without warning!",
   "Exit": "Exit",
