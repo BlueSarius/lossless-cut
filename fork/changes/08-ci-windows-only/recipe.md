@@ -13,7 +13,7 @@ In `.github/workflows/test.yml`:
 - If upstream's triggers ever go back to running on every push, restrict them again to `push: branches: [master]` + `pull_request`.
 
 If upstream renames the workflow or adds more OSes or jobs, apply the same idea: keep only Windows.
-Leave `build.yml` (upstream's release build) alone. It only runs on tags, a schedule or manually, and is not used by this fork. The fork's builds use `build-windows.yml` (change 01).
+Upstream's release build `build.yml` is deleted by change 09. The fork's builds use `build-windows.yml` (change 01).
 
 ## Verify
 On the sync PR, the Checks tab shows a single `test (windows-latest)` job.
