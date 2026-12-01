@@ -10,7 +10,9 @@ root=$(git rev-parse --show-toplevel)
 cd "$root"
 
 declare -A count=()
-commits=$(git rev-list --reverse --no-merges "$base"..HEAD)
+# --ancestry-path: only commits built on top of <upstream-base>. Without it, the commits of the fork before
+# the sync (reachable through the "-s ours" merge of the old master) would be exported too.
+commits=$(git rev-list --reverse --no-merges --ancestry-path "$base"..HEAD)
 
 # remove old patches only for changes that are about to be re-exported
 for c in $commits; do

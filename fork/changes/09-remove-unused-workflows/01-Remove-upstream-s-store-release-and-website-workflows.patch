@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 19:44:31 +0000
+Subject: [PATCH] Remove upstream's store release and website workflows
+
+They publish to the Mac App Store / Microsoft Store and build or deploy
+losslesscut.app. The fork doesn't use any of that, and without upstream's
+secrets they would only fail (Store release daily, website deploy after
+every Windows build release).
+
+Fork-Change: 09-remove-unused-workflows
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WdW4mQPm3gAGP3uybSgfe1
+---
+ .github/workflows/store-release.yml          | 54 --------------------
+ .github/workflows/website-release-deploy.yml | 25 ---------
+ .github/workflows/website.yml                | 40 ---------------
+ 3 files changed, 119 deletions(-)
+ delete mode 100644 .github/workflows/store-release.yml
+ delete mode 100644 .github/workflows/website-release-deploy.yml
+ delete mode 100644 .github/workflows/website.yml
+
+diff --git a/.github/workflows/store-release.yml b/.github/workflows/store-release.yml
+deleted file mode 100644
+index c4c8becf..00000000
+--- a/.github/workflows/store-release.yml
++++ /dev/null
+@@ -1,54 +0,0 @@
+-# Runs script/storeRelease.ts, see RELEASING.md → "Release in Stores"
+-name: Store release
+-
+-on:
+-  workflow_dispatch:
+-    inputs:
+-      command:
+-        type: choice
+-        description: Command
+-        options: [mas, msstore, msstore-rollout]
+-      version:
+-        type: string
+-        description: Version (e.g. 3.71.0), or for msstore-rollout a percentage or "next"
+-        required: true
+-      submit:
+-        type: boolean
+-        description: Apply and submit (otherwise a dry run)
+-        default: false
+-  schedule:
+-    # Increase the Microsoft Store gradual rollout one step each day (does nothing when no rollout is in progress)
+-    - cron: '0 8 * * *'
+-
+-concurrency: store-release
+-
+-permissions:
+-  contents: read
+-
+-jobs:
+-  store-release:
+-    if: github.repository == 'mifi/lossless-cut'
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 90
+-    steps:
+-      - uses: actions/checkout@v6
+-
+-      - uses: actions/setup-node@v6
+-        with:
+-          node-version: 22
+-          cache: 'yarn'
+-
+-      - run: yarn install --immutable --network-timeout 1000000
+-
+-      - name: Run
+-        env:
+-          ASC_KEY: ${{ secrets.api_key }}
+-          ASC_KEY_ID: ${{ secrets.api_key_id }}
+-          ASC_ISSUER_ID: ${{ secrets.api_key_issuer_id }}
+-          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+-          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+-          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+-          COMMAND: ${{ github.event_name == 'schedule' && 'msstore-rollout' || inputs.command }}
+-          VERSION: ${{ github.event_name == 'schedule' && 'next' || inputs.version }}
+-          SUBMIT: ${{ (github.event_name == 'schedule' || inputs.submit) && '--submit' || '' }}
+-        run: node script/storeRelease.ts "$COMMAND" "$VERSION" $SUBMIT
+diff --git a/.github/workflows/website-release-deploy.yml b/.github/workflows/website-release-deploy.yml
+deleted file mode 100644
+index d7f41ed9..00000000
+--- a/.github/workflows/website-release-deploy.yml
++++ /dev/null
+@@ -1,25 +0,0 @@
+-name: Website deploy after release
+-
+-# The homepage shows the latest release's version (website/src/latestRelease.ts), which Cloudflare only updates when it
+-# rebuilds the site, and a release doesn't change the website's files. So rebuild it when a release is published.
+-
+-on:
+-  release:
+-    types: [published]
+-
+-permissions: {}
+-
+-jobs:
+-  deploy:
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 5
+-    steps:
+-      # A deploy hook of the losslesscut-app Worker for the master branch (Cloudflare dashboard: Settings > Builds > Deploy Hooks)
+-      - env:
+-          CLOUDFLARE_DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
+-        run: |
+-          if [ -z "$CLOUDFLARE_DEPLOY_HOOK_URL" ]; then
+-            echo "No CLOUDFLARE_DEPLOY_HOOK_URL secret, skipping"
+-            exit 0
+-          fi
+-          curl --fail-with-body -sS -X POST "$CLOUDFLARE_DEPLOY_HOOK_URL"
+diff --git a/.github/workflows/website.yml b/.github/workflows/website.yml
+deleted file mode 100644
+index 28e4de36..00000000
+--- a/.github/workflows/website.yml
++++ /dev/null
+@@ -1,40 +0,0 @@
+-name: Website
+-
+-on:
+-  push:
+-    branches: [master]
+-    paths: ['website/**', 'docs/**', 'src/common/websiteUrls.ts', 'src/common/links.ts', 'src/renderer/src/icon.svg', '*.svg', '.github/workflows/website.yml']
+-  pull_request:
+-    paths: ['website/**', 'docs/**', 'src/common/websiteUrls.ts', 'src/common/links.ts', 'src/renderer/src/icon.svg', '*.svg', '.github/workflows/website.yml']
+-
+-permissions:
+-  contents: read
+-
+-jobs:
+-  build:
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 10
+-
+-    defaults:
+-      run:
+-        working-directory: website
+-
+-    steps:
+-      - uses: actions/checkout@v6
+-
+-      # todo remove once fixed https://github.com/actions/setup-node/issues/531
+-      - run: corepack enable
+-
+-      - uses: actions/setup-node@v6
+-        with:
+-          node-version-file: website/.node-version
+-          cache: 'yarn'
+-          cache-dependency-path: website/yarn.lock
+-
+-      - run: yarn install --immutable
+-      - run: yarn check
+-      # also fails on links in the docs that point to a missing page or heading
+-      - run: yarn build
+-        env:
+-          # for the homepage's GitHub star count and latest version (website/src/githubStars.ts, latestRelease.ts), so they aren't rate limited
+-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
