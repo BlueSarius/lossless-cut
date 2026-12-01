@@ -22,7 +22,7 @@ How to sync: see [`SYNC.md`](SYNC.md). Each change has a folder in `changes/` wi
 | [06-undo-z-on-any-layout](changes/06-undo-z-on-any-layout/recipe.md) | Undo/redo follow the letter Z (QWERTZ); menu shows real shortcut | preference | 05, 03 | active |
 | [07-keyframe-seek-before-loaded](changes/07-keyframe-seek-before-loaded/recipe.md) | Prev/next keyframe doesn't jump to stale far-away keyframes | fix | – | active |
 | [08-ci-windows-only](changes/08-ci-windows-only/recipe.md) | Test workflow: Windows only (the once-per-PR part is upstream since `0fe3caa9`) | infra | – | active |
-| [09-remove-unused-workflows](changes/09-remove-unused-workflows/recipe.md) | Delete upstream's store release and website workflows | infra | – | active |
+| [09-remove-unused-workflows](changes/09-remove-unused-workflows/recipe.md) | Delete upstream's release build, store release and website workflows | infra | – | active |
 
 Status values: `active` · `needs-rework` (patch is stale; rebuild it from the recipe) · `dropped (<reason / upstream commit>)`.
 To add a new change: create `changes/NN-name/recipe.md`, give its commits a `Fork-Change: NN-name` trailer, and add a row here.
